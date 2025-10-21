@@ -1,16 +1,16 @@
 import pandas as pd
 import math
-data = pd.read_excel('Boston_Housing.xlsx')
-#print(data.shape)
-
-y = data['MEDV'].to_numpy()
-X = data.drop(columns=['MEDV'])
-
+import pickle
 import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+data = pd.read_excel('Boston_Housing.xlsx')
+#print(data.shape)
+
+y = data['MEDV'].to_numpy()
+X = data.drop(columns=['MEDV'])
 
 # Distribution of predictors and relationship with target(MEDV)
 '''
@@ -107,6 +107,20 @@ def compute_mse(y1, y2):
     return np.mean(np.power((y1 - y2),2))
 mse = compute_mse(y_test, y_pred)
 print(mse)
+
+# save model as pkl file
+model_data = {
+    "w": w_out,
+    "b": b_out,
+    "x_scaler": x_scaler,
+    "features": list(X.columns)
+}
+
+# save as model.pkl
+with open("model.pkl", "wb") as f:
+    pickle.dump(model_data, f)
+
+print("Model saved as model.pkl")
 
 
 

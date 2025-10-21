@@ -1,4 +1,5 @@
 # andycshang-mlops-f25
+# A0
 This is my first assignment of 596C. Before building the model, my goal is to first study the tutorials, then complete 
 an initial setup of the model to obtain preliminary prediction results, and afterward proceed with parameters testing 
 and more complex data processing.
@@ -41,6 +42,15 @@ However, after standardizing both X and y, a dimension mismatch occurred between
 vector w. This issue is relatively complex for me at the moment, and I have not yet fully resolved it. I am 
 currently continuing to revise and debug the model. And this is the most difficult part so far.
 
+# A1
+
+### start FastAPI
+* uvicorn api:app --host 0.0.0.0 --port 8000
+
+
+### upload my project on AWS EC2
+commend in bash:
+* scp -i A0/mymodel.pem -r A0 ec2-user@52.24.75.146:/home/ec2-user/ 
 
 
 
