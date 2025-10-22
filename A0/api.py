@@ -26,13 +26,6 @@ def predict_endpoint(input: InputData):
     y_pred = np.dot(X_scaled, w) + b
     return {"prediction": float(y_pred[0])}
 
-@app.post("/predict")
-def predict_endpoint(input: InputData):
-    X = np.array([input.data])
-    X_scaled = x_scaler.transform(X)
-    y_pred = np.dot(X_scaled, w) + b
-    return {"prediction": float(y_pred[0])}
-
 @app.get("/")
 def read_root():
     return {"Hello": "World"}

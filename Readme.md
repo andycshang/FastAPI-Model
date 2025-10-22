@@ -43,17 +43,122 @@ vector w. This issue is relatively complex for me at the moment, and I have not 
 currently continuing to revise and debug the model. And this is the most difficult part so far.
 
 # A1
+### my URL: 54.90.229.217:8000/docs
+### To avoid conflicts with the A0 assignment repository, I created a new **public** repository for A1 and cloned the model completed in A0 into this repository to continue development.
 
-### start FastAPI
-* uvicorn api:app --host 0.0.0.0 --port 8000
+### 1. Write the FastAPI configuration file
+
+I wrote a FastAPI configuration file `api.py`, created a FastAPI instance `app`, and added the core function `predict`:
+
+```
+@app.post("/predict")
+def predict_endpoint(input: InputData):
+    X = np.array([input.data])
+    X_scaled = x_scaler.transform(X)
+    y_pred = np.dot(X_scaled, w) + b
+    return {"prediction": float(y_pred[0])}
+```
+
+Users can input a list on the web interface as `InputData`, which will be passed into the model to compute prediction results.
+
+### 2. Create a Dockerfile
+
+In the local project, I created a `Dockerfile` to configure the code environment, working directory, imported files, dependencies to install, exposed port, and FastAPI startup command.
+
+### 3. Build a Docker image locally
+
+* `docker build -t fastapi-model:latest .`
+
+Check Docker status:
+
+* `docker images`
+* `docker ps`
+
+### 4. Run and test the Docker container
+
+* `docker run -d -p 8000:8000 fastapi-model`
+
+Access in browser: [http://localhost:8000](http://localhost:8000)
+
+### 5. Export and upload the image to EC2
+
+Export as a `.tar` file:
+
+* `docker save -o fastapi-model.tar fastapi-model:latest`
+
+Upload to EC2:
+
+* `scp -i mymodel.pem fastapi-model.tar ec2-user@54.90.229.217:/home/ec2-user/`
+
+On EC2, import and run the image:
+
+```
+ssh -i mymodel.pem ec2-user@54.90.229.217
+sudo docker load -i fastapi-model.tar
+sudo docker images
+sudo docker run -d -p 8000:8000 fastapi-model
+```
+
+### The above completes the manual process of building and deploying the Docker container to AWS.
+
+Next, we automate this process.
+
+### 6. Create a deploy script
+
+In the local project directory, create a `deploy.sh` file and write:
+
+```
+nano deploy.sh
+```
+
+```
+#!/bin/bash
+set -e  # exit if false
+
+PROJECT_NAME="andycshang-mlops-f25"
+IMAGE_NAME="fastapi-model"
+EC2_USER="ec2-user"
+EC2_IP="54.90.229.217"
+PEM_KEY="mymodel.pem"
+REMOTE_PATH="/home/ec2-user"
+PORT="8000"
+
+echo "Step 1/6: Building Docker image..."
+docker build -t $IMAGE_NAME:latest .
+
+echo "Step 2/6: Saving Docker image to tar file..."
+docker save -o ${IMAGE_NAME}.tar ${IMAGE_NAME}:latest
+
+echo "Step 3/6: Uploading tar to EC2..."
+scp -i $PEM_KEY ${IMAGE_NAME}.tar ${EC2_USER}@${EC2_IP}:${REMOTE_PATH}/
+
+echo "Step 4/6: Cleaning up local tar file..."
+rm -f ${IMAGE_NAME}.tar
+
+echo "Step 5/6: Loading image and restarting container on EC2..."
+ssh -i $PEM_KEY ${EC2_USER}@${EC2_IP} << EOF
+    set -e
+    echo "Loading Docker image..."
+    sudo docker load -i ${REMOTE_PATH}/${IMAGE_NAME}.tar
+    echo "Stopping old container (if exists)..."
+    sudo docker stop ${IMAGE_NAME} || true
+    sudo docker rm ${IMAGE_NAME} || true
+    echo "Starting new container..."
+    sudo docker run -d -p ${PORT}:${PORT} --name ${IMAGE_NAME} ${IMAGE_NAME}:latest
+    echo "Deployment complete! Running container:"
+    sudo docker ps | grep ${IMAGE_NAME}
+EOF
+
+echo "Step 6/6: Deployment finished successfully!"
+```
+
+### 7. Deploy by running the script
+
+* `./deploy.sh`
 
 
-### upload my project on AWS EC2
-commend in bash:
-* scp -i A0/mymodel.pem -r A0 ec2-user@52.24.75.146:/home/ec2-user/ 
-
-
-
-
-
+## prediction example:
+{
+  "data": [0.00632, 18.0, 2.31, 0, 0.538, 6.575, 65.2, 4.0900, 1, 296, 15.3, 396.90, 4.98]
+}
 
